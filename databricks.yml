@@ -1,0 +1,89 @@
+bundle:
+  name: medallion-databricks-project
+
+variables:
+  catalog:
+    description: Unity Catalog catalog to write bronze/silver/gold tables into
+    default: workspace
+  schema:
+    description: Unity Catalog schema to write bronze/silver/gold tables into
+    default: medallion_demo
+
+resources:
+  jobs:
+    medallion_pipeline:
+      name: medallion_pipeline_${bundle.target}
+      description: Bronze -> Silver -> Gold medallion pipeline for ecommerce + iot domains
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+      tasks:
+        - task_key: generate_sample_data
+          notebook_task:
+            notebook_path: databricks/00_generate_sample_data.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+
+        - task_key: ecommerce_bronze
+          depends_on:
+            - task_key: generate_sample_data
+          notebook_task:
+            notebook_path: databricks/ecommerce/01_bronze.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+
+        - task_key: ecommerce_silver
+          depends_on:
+            - task_key: ecommerce_bronze
+          notebook_task:
+            notebook_path: databricks/ecommerce/02_silver.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+
+        - task_key: ecommerce_gold
+          depends_on:
+            - task_key: ecommerce_silver
+          notebook_task:
+            notebook_path: databricks/ecommerce/03_gold.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+
+        - task_key: iot_bronze
+          depends_on:
+            - task_key: generate_sample_data
+          notebook_task:
+            notebook_path: databricks/iot/01_bronze.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+
+        - task_key: iot_silver
+          depends_on:
+            - task_key: iot_bronze
+          notebook_task:
+            notebook_path: databricks/iot/02_silver.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+
+        - task_key: iot_gold
+          depends_on:
+            - task_key: iot_silver
+          notebook_task:
+            notebook_path: databricks/iot/03_gold.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-fbe3df8d-7ffc.cloud.databricks.com

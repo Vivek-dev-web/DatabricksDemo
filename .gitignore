@@ -1,0 +1,12 @@
+.venv/
+venv/
+.hadoop/
+__pycache__/
+*.pyc
+spark-warehouse/
+lakehouse/
+_checkpoints/
+data/raw/
+derby.log
+metastore_db/
+.ipynb_checkpoints/
