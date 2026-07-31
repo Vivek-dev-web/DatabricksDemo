@@ -121,6 +121,31 @@ databricks volumes create <catalog> <schema> raw_landing MANAGED --profile <name
 databricks volumes create <catalog> <schema> checkpoints MANAGED --profile <name>
 ```
 
+### Multiple workspaces / bundle targets
+
+`databricks.yml` currently defines two targets, each pointing at a different Databricks
+account with its own catalog/schema:
+
+| Target | Workspace | Catalog.Schema |
+|---|---|---|
+| `dev` (default) | Databricks Free Edition (`dbc-fbe3df8d-7ffc...`) | `workspace.medallion_demo` |
+| `azure_dev` | Azure Databricks (`adb-7405612692133731...`) | `medallion_demo.lakehouse` |
+
+Deploy/run a specific target with `-t`:
+
+```powershell
+databricks bundle deploy -t azure_dev --profile <azure-profile>
+databricks bundle run medallion_pipeline -t azure_dev --profile <azure-profile>
+```
+
+To point this bundle at yet another workspace: add a CLI profile for it
+(`databricks auth login --host <url> --profile <name>` or a token in `~/.databrickscfg`),
+create a catalog/schema + `raw_landing`/`checkpoints` volumes there (see above — on Azure,
+a brand-new catalog needs an explicit `--storage-root` under an existing Unity Catalog
+external location if the metastore has no default storage configured), then add another
+block under `targets:` in `databricks.yml` with that workspace's host and
+`catalog`/`schema` variable overrides.
+
 ### Notes / gotchas hit while building this
 
 - **`input_file_name()` isn't allowed under Unity Catalog** on serverless/shared compute —

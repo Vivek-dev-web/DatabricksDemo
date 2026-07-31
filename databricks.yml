@@ -87,3 +87,11 @@ targets:
     default: true
     workspace:
       host: https://dbc-fbe3df8d-7ffc.cloud.databricks.com
+
+  azure_dev:
+    mode: development
+    workspace:
+      host: https://adb-7405612692133731.11.azuredatabricks.net
+    variables:
+      catalog: medallion_demo
+      schema: lakehouse
